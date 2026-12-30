@@ -55,7 +55,7 @@
     { id: "cat", emoji: "🐱", g: "m", sg: "חָתוּל", pl: "חֲתוּלִים", def: "הַחֲתוּלִים", en: ["cat", "cats"] },
     { id: "frog", emoji: "🐸", g: "f", sg: "צְפַרְדֵּעַ", pl: "צְפַרְדְּעִים", def: "הַצְּפַרְדְּעִים", en: ["frog", "frogs"] },
     { id: "bee", emoji: "🐝", g: "f", sg: "דְּבוֹרָה", pl: "דְּבוֹרִים", def: "הַדְּבוֹרִים", en: ["bee", "bees"] },
-    { id: "sheep", emoji: "🐑", g: "f", sg: "כִּבְשָׂה", pl: "כְּבָשִׂים", def: "הַכְּבָשִׂים", en: ["sheep", "sheep"] },
+    { id: "sheep", emoji: "🐑", g: "f", sg: "כִּבְשָׂה", pl: "כְּבָשׂוֹת", def: "הַכְּבָשׂוֹת", en: ["sheep", "sheep"] },
     { id: "butterfly", emoji: "🦋", g: "m", sg: "פַּרְפַּר", pl: "פַּרְפָּרִים", def: "הַפַּרְפָּרִים", en: ["butterfly", "butterflies"] },
     { id: "star", emoji: "⭐", g: "m", sg: "כּוֹכָב", pl: "כּוֹכָבִים", def: "הַכּוֹכָבִים", en: ["star", "stars"] },
     { id: "balloon", emoji: "🎈", g: "m", sg: "בָּלוֹן", pl: "בָּלוֹנִים", def: "הַבָּלוֹנִים", en: ["balloon", "balloons"] },
@@ -66,14 +66,13 @@
 
   // Fixed phrases. A string is the same for a boy and a girl; {m, f} differ.
   const PHRASES = {
-    hello: "שָׁלוֹם",
+    hello: "שָׁלוֹם!",
     letsCount: { m: "בּוֹא נִסְפֹּר!", f: "בּוֹאִי נִסְפֹּר!" },
     countAgain: { m: "בּוֹא נִסְפֹּר שׁוּב.", f: "בּוֹאִי נִסְפֹּר שׁוּב." },
     countTogether: { m: "בּוֹא נִסְפֹּר יַחַד.", f: "בּוֹאִי נִסְפֹּר יַחַד." },
     pressCheck: { m: "וְאָז לְחַץ עַל הַכַּפְתּוֹר הַיָּרֹק.", f: "וְאָז לַחֲצִי עַל הַכַּפְתּוֹר הַיָּרֹק." },
     tooMany: "זֶה יוֹתֵר מִדַּי.",
     tooFew: "צָרִיךְ עוֹד.",
-    bravo: "כׇּל הַכָּבוֹד",
     gotSticker: { m: "קִבַּלְתָּ מַדְבֵּקָה!", f: "קִבַּלְתְּ מַדְבֵּקָה!" },
     praise: ["כׇּל הַכָּבוֹד!", "יָפֶה מְאוֹד!", "מְצֻיָּן!", "נָכוֹן!", "יוֹפִי!"],
   };
@@ -114,8 +113,29 @@
     },
   };
 
+  // "Give me N" asks for at most this many.
+  const GIVE_MAX = 10;
+
   // Stickers awarded at the end of a session.
   const STICKERS = ["🦁", "🐘", "🦒", "🐼", "🐨", "🐯", "🦊", "🐰", "🐻", "🐵", "🦄", "🐙", "🦀", "🐳", "🐬", "🦉", "🐧", "🦜", "🦖", "🚂", "🚒", "🚁", "🌈", "🍉"];
 
-  App.data = { NUM_HE, NUM_HE_M, NUM_HE_F, NUM_EN, ITEMS, PHRASES, ALREADY, TEMPLATES, STICKERS, qtyHe, qtyEn };
+  // Every Hebrew line the game can say, as the app passes it to the voice,
+  // grouped into the packs the recorded voice is shipped in. The child's name
+  // is typed by a parent, so it is shown on screen but never spoken.
+  function hebrewLines() {
+    const out = { main: [], totals: [], give: [] };
+    const both = (v) => (typeof v === "string" ? [v] : [v.m, v.f]);
+    Object.values(PHRASES).forEach((v) => (Array.isArray(v) ? v : both(v)).forEach((t) => out.main.push(t)));
+    out.main.push(ALREADY.m, ALREADY.f);
+    for (let n = 1; n <= 20; n++) out.main.push(NUM_HE[n]);
+    ITEMS.forEach((it) => {
+      out.main.push(TEMPLATES.intro.m(it), TEMPLATES.intro.f(it), TEMPLATES.howMany(it));
+      for (let n = 1; n <= 20; n++) out.totals.push(TEMPLATES.totalHe(it, n));
+      for (let n = 1; n <= GIVE_MAX; n++) out.give.push(TEMPLATES.give.m(it, n), TEMPLATES.give.f(it, n));
+      [1, 2].forEach((n) => out.give.push(TEMPLATES.giveNoun.m(it, n), TEMPLATES.giveNoun.f(it, n)));
+    });
+    return out;
+  }
+
+  App.data = { NUM_HE, NUM_HE_M, NUM_HE_F, NUM_EN, ITEMS, PHRASES, ALREADY, TEMPLATES, STICKERS, GIVE_MAX, qtyHe, qtyEn, hebrewLines };
 })();
