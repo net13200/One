@@ -1,4 +1,5 @@
-/* End-to-end play-through with a mocked speechSynthesis.
+/* End-to-end play-through: the recorded Hebrew voice plays (sped up), and a
+ * mocked speechSynthesis stands in for the device's English voice.
  *
  *   npx http-server -p 8080 -c-1 -s &   (from the repo root)
  *   node tests/play.cjs [out-dir]
@@ -18,9 +19,20 @@ const BASE = process.env.BASE || "http://localhost:8080/";
 const OUT = process.argv[2] || path.join(__dirname, "out");
 require("fs").mkdirSync(OUT, { recursive: true });
 
-// Fake voices: every utterance "ends" ~15 ms later and is logged.
+// Fake device voices: every utterance "ends" ~15 ms later and is logged.
+// Clips of the recorded voice really play, 8× faster, and are counted.
 const MOCK = () => {
   window.__said = [];
+  window.__clips = 0;
+  window.__deviceHe = [];
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this.src.startsWith("blob:")) {
+      window.__clips++;
+      this.playbackRate = 8;
+    }
+    return play.call(this);
+  };
   const voices = [
     { name: "Carmit", lang: "he-IL", localService: true, default: true },
     { name: "Samantha", lang: "en-US", localService: true, default: false },
@@ -31,7 +43,7 @@ const MOCK = () => {
   };
   const synth = {
     speak(u) {
-      if (u.text.trim()) window.__said.push({ text: u.text, lang: u.lang });
+      if (u.text.trim() && /^he/.test(u.lang)) window.__deviceHe.push(u.text);
       const t = setTimeout(() => {
         pending = pending.filter((x) => x !== t);
         u.onend && u.onend();
@@ -56,12 +68,12 @@ function check(cond, msg) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
   const ctx = await browser.newContext({ ...devices["iPhone 12 Pro"], deviceScaleFactor: 2 });
   await ctx.addInitScript(MOCK);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
-  page.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
+  page.on("console", (m) => (m.type() === "error" || /no clip/.test(m.text())) && errors.push("console: " + m.text()));
 
   const said = () => page.evaluate(() => window.__said.map((s) => s.text));
   const clearSaid = () => page.evaluate(() => (window.__said = []));
@@ -85,7 +97,8 @@ function check(cond, msg) {
   await sleep(600);
   await shot("03-home");
   const greet = await said();
-  check(greet.includes("יואב"), "home greets the child by name");
+  check(greet.includes("שָׁלוֹם!") && !greet.includes("יואב"), "home greets (the typed name is shown, not spoken)");
+  check((await page.textContent(".bubble")).includes("יואב"), "the name is on screen");
 
   // ---------- Session 1: right answers ----------
   console.log("session 1 (right path)");
@@ -163,6 +176,9 @@ function check(cond, msg) {
   await sleep(900);
   await shot("10-celebrate");
   check((await said()).some((t) => t.includes("כׇּל הַכָּבוֹד")), "celebration praises");
+  const clips = await page.evaluate(() => window.__clips);
+  check(clips > 30, `the recorded voice played ${clips} clips`);
+  check((await page.evaluate(() => window.__deviceHe.length)) === 0, "the device's Hebrew voice was never needed");
   check((await page.evaluate(() => window.App.store.progress().stickers.length)) === 1, "got a sticker");
 
   // ---------- Session 2: wrong answers ----------
@@ -245,15 +261,14 @@ function check(cond, msg) {
   await page.click('.key[data-k="✓"]');
   await page.waitForSelector(".dash");
   await shot("15-parent");
-  await page.click("#voices");
-  await page.waitForSelector(".voice-row");
-  const rows = await page.$$(".voice-row");
-  check(rows.length > 200, `voice check lists ${rows.length} phrases`);
-  await shot("16-voice-check");
-  await clearSaid();
-  await rows[0].click();
-  await sleep(100);
-  check((await said())[0] === (await D()).NUM_HE[1], "voice check plays a phrase");
+  check((await page.getAttribute('a[href="listen.html"]', "href")) === "listen.html", "parent area links to the listening page");
+  const listen = await ctx.newPage();
+  await listen.goto(BASE + "listen.html");
+  await listen.waitForSelector(".line", { state: "attached", timeout: 15000 });
+  const rows = await listen.$$eval(".line", (r) => r.length);
+  check(rows > 900, `listening page lists ${rows} lines`);
+  await listen.screenshot({ path: path.join(OUT, "16-listen.png") });
+  await listen.close();
 
   // ---------- Offline ----------
   console.log("offline");
@@ -264,6 +279,10 @@ function check(cond, msg) {
   await page.click("#splash");
   await page.waitForSelector("#play", { timeout: 8000 });
   check(true, "reloads with the network off");
+  await page.evaluate(() => (window.__clips = 0));
+  await page.click("#guide");
+  await page.waitForFunction(() => window.__clips > 0, null, { timeout: 8000 });
+  check(true, "the recorded voice speaks offline");
   await ctx.setOffline(false);
 
   check(errors.length === 0, "no page or console errors" + (errors.length ? ": " + errors.join(" | ") : ""));
