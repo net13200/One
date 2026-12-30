@@ -38,7 +38,6 @@
       const i = Math.floor(Math.random() * D.PHRASES.praise.length);
       return he("p.praise." + i, D.PHRASES.praise[i]);
     },
-    name: () => ({ key: null, text: settings().name, lang: "he" }),
     numHe: (n) => he("num.he." + n, D.NUM_HE[n]),
     numEn: (n) => en("num.en." + n, D.NUM_EN[n]),
     // A counted number, in the counting language(s).
@@ -169,7 +168,7 @@
       <button class="round-btn stickers-btn" id="stickers" aria-label="המדבקות שלי">${ICON.book}<span>${S.progress().stickers.length}</span></button>`,
       "home"
     );
-    const greet = () => talk([seg.p("hello"), seg.name(), seg.p("letsCount")]);
+    const greet = () => talk([seg.p("hello"), seg.p("letsCount")]);
     on("#guide", "click", () => {
       A.unlock();
       greet();
@@ -446,7 +445,7 @@
   // 3. Give me N: tap items into the basket, then press the green ✓.
   function exGive() {
     const it = pickItem();
-    const n = S.pickN(10);
+    const n = S.pickN(D.GIVE_MAX);
     const shown = Math.min(n + randInt(1, 3), 13);
     const v = roundScreen(
       "give",
@@ -566,7 +565,7 @@
       A.sfx.tap();
       home();
     });
-    talk([seg.p("bravo"), seg.name(), { pause: 200 }, seg.p("gotSticker")]);
+    talk([he("p.praise.0", D.PHRASES.praise[0]), { pause: 200 }, seg.p("gotSticker")]);
   }
 
   // ---------- Parent gate ----------
@@ -605,15 +604,13 @@
 
   function voiceStatus() {
     const s = settings();
-    const heName = A.voiceName("he");
     const enName = A.voiceName("en");
-    let html = heName
-      ? `<p>קול עברי: <b dir="auto">${esc(heName)}</b></p>`
-      : `<p class="warn">לא נמצא קול עברי במכשיר. באייפון: הגדרות ← נגישות ← תוכן מדובר ← קולות ← עברית. באנדרואיד: הגדרות ← המרת טקסט לדיבור ← התקנת עברית.</p>`;
+    let html = `<p>קול עברי: <b>נועה</b> (מוקלט, עובד גם בלי אינטרנט)</p>
+      <p class="muted">הקול נוצר ב־<a href="https://github.com/maxmelichov/BlueTTS" dir="ltr">BlueTTS</a> (MIT), על בסיס דוברי <a href="https://www.openslr.org/141/" dir="ltr">LibriTTS-R</a> (CC BY 4.0).</p>`;
     if (s.lang !== "he") {
       html += enName
-        ? `<p>קול אנגלי: <b dir="auto">${esc(enName)}</b></p>`
-        : `<p class="warn">לא נמצא קול אנגלי במכשיר.</p>`;
+        ? `<p>קול אנגלי (של המכשיר): <b dir="auto">${esc(enName)}</b></p>`
+        : `<p class="warn">לא נמצא קול אנגלי במכשיר, אז המספרים באנגלית לא יישמעו.</p>`;
     }
     return html;
   }
@@ -638,14 +635,13 @@
         </div>
         <div class="card-box">${voiceStatus()}</div>
         <button class="btn primary" id="settings">הגדרות</button>
-        <button class="btn" id="voices">בדיקת קול — כל המשפטים</button>
+        <a class="btn" href="listen.html">בדיקת קול — כל המשפטים בעברית</a>
         <button class="btn danger" id="reset">איפוס התקדמות</button>
       </div>`,
       "parent"
     );
     on("#back", "click", home);
     on("#settings", "click", () => settingsForm(false));
-    on("#voices", "click", voiceCheck);
     on("#reset", "click", () => {
       if (confirm("לאפס את ההתקדמות והמדבקות? ההגדרות יישמרו.")) {
         S.resetProgress();
@@ -675,12 +671,11 @@
         <label class="field"><span>שם הילד</span><input type="text" id="name" value="${esc(s.name)}" maxlength="20" autocomplete="off"></label>
         <div class="field"><span>פנייה</span>${segCtl("gender", [["m", "בן — בּוֹא, סְפֹר"], ["f", "בת — בּוֹאִי, סִפְרִי"]], s.gender)}</div>
         <div class="field"><span>שפת הספירה</span>${segCtl("lang", [["he", "עברית"], ["en", "English"], ["both", "שתיהן"]], s.lang)}
-          <span class="sub">ההוראות והמחמאות תמיד בעברית. ״שתיהן״: כל מספר נאמר בעברית ואז באנגלית.</span></div>
+          <span class="sub">ההוראות והמחמאות תמיד בעברית, בקול המוקלט. ״שתיהן״: כל מספר נאמר בעברית ואז באנגלית, בקול האנגלי של המכשיר.</span></div>
         <div class="field"><span>המספר הגבוה ביותר</span>${segCtl("max", S.MAX_OPTIONS.map((m) => [m, m]), s.max)}
           <span class="sub">המשחק מתחיל ב־1–3 ומתקדם לאט עד המספר הזה.</span></div>
-        <div class="field"><span>קצב דיבור</span>
+        <div class="field"><span>קצב הקול באנגלית</span>
           <div class="rate-row"><input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${s.rate}"><button type="button" class="btn small" id="try">נסו</button></div></div>
-        <div class="field"><span>קול עברי</span>${voiceSelect("voiceHe", "he", s.voiceHe)}</div>
         <div class="field"><span>קול אנגלי</span>${voiceSelect("voiceEn", "en", s.voiceEn)}</div>
         <p class="error" id="err" hidden></p>
         <button class="btn primary" id="save">שמירה</button>
@@ -702,14 +697,14 @@
       lang: $("#lang .on").dataset.v,
       max: Number($("#max .on").dataset.v),
       rate: Number($("#rate").value),
-      voiceHe: $("#voiceHe").value,
+      voiceHe: "",
       voiceEn: $("#voiceEn").value,
     });
     on("#try", "click", () => {
       A.unlock();
       const f = read();
       A.setRate(f.rate);
-      A.setVoices({ he: f.voiceHe, en: f.voiceEn });
+      A.setVoices({ en: f.voiceEn });
       const it = D.ITEMS[0];
       A.say([seg.intro(it, f.gender), ...seg.num(1, f.lang), ...seg.num(2, f.lang), ...seg.num(3, f.lang), ...seg.total(it, 3, f.lang)]);
     });
@@ -721,7 +716,7 @@
       const f = read();
       if (!f.name) {
         const err = $("#err");
-        err.textContent = "צריך שם — הדמות פונה אל הילד בשמו.";
+        err.textContent = "צריך שם — הוא מופיע על המסך.";
         err.hidden = false;
         $("#name").focus();
         return;
@@ -730,65 +725,6 @@
       applySettings();
       isNew ? home() : parentHome();
     });
-  }
-
-  // Every phrase the game can say, each with a play button, so a parent can
-  // hear what the device voice does with the niqqud.
-  function voiceCheck() {
-    const g = gender();
-    const rows = [];
-    const section = (title) => rows.push({ title });
-    const add = (s) => rows.push({ seg: s });
-
-    section("ספירה בעברית");
-    for (let n = 1; n <= 20; n++) add(seg.numHe(n));
-    section("ספירה באנגלית");
-    for (let n = 1; n <= 20; n++) add(seg.numEn(n));
-    section("מספרים לפני שם עצם זכר");
-    for (let n = 1; n <= 20; n++) add(he("numM." + n, D.NUM_HE_M[n]));
-    section("מספרים לפני שם עצם נקבה");
-    for (let n = 1; n <= 20; n++) add(he("numF." + n, D.NUM_HE_F[n]));
-    section("משפטים קבועים");
-    Object.keys(D.PHRASES).forEach((k) => {
-      const v = D.PHRASES[k];
-      if (k === "praise") v.forEach((t, i) => add(he("p.praise." + i, t)));
-      else if (typeof v === "string") add(seg.p(k));
-      else ["m", "f"].forEach((gg) => add(seg.p(k, gg)));
-    });
-    ["m", "f"].forEach((ig) => add(he("already." + ig, D.ALREADY[ig])));
-    D.ITEMS.forEach((it) => {
-      section(`${it.emoji} ${it.pl}`);
-      add(seg.intro(it, g));
-      add(seg.howMany(it));
-      [1, 2, 3, 5, 10].forEach((n) => add(seg.totalHe(it, n)));
-      [1, 3].forEach((n) => add(seg.giveHe(it, n, g)));
-      [1, 3].forEach((n) => add(seg.give(it, n, "en", g)[0]));
-      [1, 3].forEach((n) => add(seg.totalEn(it, n)));
-    });
-
-    let list = [];
-    const html = rows
-      .map((r) => {
-        if (r.title) return `<h2>${esc(r.title)}</h2>`;
-        list.push(r.seg);
-        return `<button class="voice-row" data-k="${list.length - 1}">${ICON.speaker}<span dir="auto">${esc(r.seg.text)}</span><small>${esc(r.seg.key)}</small></button>`;
-      })
-      .join("");
-    show(
-      `<div class="parent-page">
-        <div class="dash-head"><h1>בדיקת קול</h1><button class="btn small" id="back">חזרה</button></div>
-        <p class="muted">כל משפט מושמע בקול של המכשיר. הפנייה לפי ההגדרה הנוכחית (${g === "f" ? "בת" : "בן"}).</p>
-        <div class="voice-list">${html}</div>
-      </div>`,
-      "parent"
-    );
-    on("#back", "click", parentHome);
-    $$(".voice-row").forEach((b) =>
-      b.addEventListener("click", () => {
-        A.unlock();
-        A.say([list[Number(b.dataset.k)]]);
-      })
-    );
   }
 
   // Start once the splash is gone (or right away if there is none).

@@ -1,8 +1,11 @@
 /* Audio for אחת שתיים שלוש.
  *
- * Speech uses the device's own voices (Web Speech API): a Hebrew voice for
- * everything Hebrew and an English voice for English numbers. Each segment is
- * one utterance in one voice, so voices never mix inside a phrase.
+ * Hebrew is the recorded voice (js/player.js from hebrew-voice-kit, bridged in
+ * js/voice-bridge.js as App.voice): the same on every phone, and offline. The
+ * device's Hebrew voice speaks only until the clips have arrived, and a caption
+ * shows the words when nothing can be heard. English numbers use the device's
+ * English voice (Web Speech API). Each segment is one clip or one utterance in
+ * one voice, so voices never mix inside a phrase.
  * Sound effects are short WebAudio tones — no audio files. */
 (() => {
   "use strict";
@@ -82,6 +85,28 @@
     token++;
     if (synth) synth.cancel();
     if (cutCurrent) cutCurrent();
+    if (App.voice) App.voice.hush();
+  }
+
+  // The words on screen for a moment, when no voice could say them.
+  let captionTimer = null;
+  function caption(text) {
+    let el = document.getElementById("caption");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "caption";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add("on");
+    clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => el.classList.remove("on"), 2500);
+  }
+
+  async function sayHebrew(text) {
+    if (!App.voice) return speakText(text, "he"); // the kit's player has not loaded yet
+    if ((await App.voice.say(text)) === null) caption(text);
   }
 
   // say([{key, text, lang} | {pause: ms}, ...]) — speaks the segments in
@@ -94,7 +119,11 @@
       if (my !== token) return false;
       if (!seg) continue;
       if (seg.pause) await new Promise((r) => setTimeout(r, seg.pause));
-      else if (seg.text) await speakText(seg.text, seg.lang || "he");
+      else if (seg.text) {
+        if (window.__said) window.__said.push({ text: seg.text, lang: seg.lang || "he" }); // seen by the tests
+        if ((seg.lang || "he") === "he") await sayHebrew(seg.text);
+        else await speakText(seg.text, seg.lang);
+      }
     }
     return my === token;
   }
