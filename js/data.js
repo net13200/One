@@ -55,7 +55,7 @@
     { id: "cat", emoji: "🐱", g: "m", sg: "חָתוּל", pl: "חֲתוּלִים", def: "הַחֲתוּלִים", en: ["cat", "cats"] },
     { id: "frog", emoji: "🐸", g: "f", sg: "צְפַרְדֵּעַ", pl: "צְפַרְדְּעִים", def: "הַצְּפַרְדְּעִים", en: ["frog", "frogs"] },
     { id: "bee", emoji: "🐝", g: "f", sg: "דְּבוֹרָה", pl: "דְּבוֹרִים", def: "הַדְּבוֹרִים", en: ["bee", "bees"] },
-    { id: "sheep", emoji: "🐑", g: "f", pg: "m", sg: "כִּבְשָׂה", pl: "כְּבָשִׂים", def: "הַכְּבָשִׂים", en: ["sheep", "sheep"] },
+    { id: "sheep", emoji: "🐑", g: "f", sg: "כִּבְשָׂה", pl: "כְּבָשִׂים", def: "הַכְּבָשִׂים", en: ["sheep", "sheep"] },
     { id: "butterfly", emoji: "🦋", g: "m", sg: "פַּרְפַּר", pl: "פַּרְפָּרִים", def: "הַפַּרְפָּרִים", en: ["butterfly", "butterflies"] },
     { id: "star", emoji: "⭐", g: "m", sg: "כּוֹכָב", pl: "כּוֹכָבִים", def: "הַכּוֹכָבִים", en: ["star", "stars"] },
     { id: "balloon", emoji: "🎈", g: "m", sg: "בָּלוֹן", pl: "בָּלוֹנִים", def: "הַבָּלוֹנִים", en: ["balloon", "balloons"] },
@@ -83,10 +83,8 @@
   // ---------- Phrases built from an item and a number ----------
 
   // "חֲמִשָּׁה תַּפּוּחִים", "תַּפּוּחַ אֶחָד", "שְׁתֵּי בָּנָנוֹת"
-  // The number agrees with the plural's gender (pg) when it differs from the
-  // singular's: כִּבְשָׂה אַחַת, but חֲמִשָּׁה כְּבָשִׂים.
   function qtyHe(item, n) {
-    const nums = (n === 1 ? item.g : item.pg || item.g) === "m" ? NUM_HE_M : NUM_HE_F;
+    const nums = item.g === "m" ? NUM_HE_M : NUM_HE_F;
     return n === 1 ? `${item.sg} ${nums[1]}` : `${nums[n]} ${item.pl}`;
   }
   // "five apples", "one apple"

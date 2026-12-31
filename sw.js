@@ -1,7 +1,7 @@
 /* Offline support: the game is cached on install; the recorded voice's packs
  * are kept by js/voice.js itself in their own cache ("hebrew-voice").
  * Bump CACHE on every release, or installed phones keep the old version. */
-const CACHE = "one-v6";
+const CACHE = "one-v7";
 const VOICE = "hebrew-voice";
 const SHELL = [
   "./",
