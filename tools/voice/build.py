@@ -69,7 +69,8 @@ def main():
 
     voice, made = None, 0
     for x in all_lines:
-        sounds = sorted({SOUNDS[w] for t in x["say"].split() if (w := nfd(MARKS.match(t)[2])) in SOUNDS})
+        words = [nfd(MARKS.match(t)[2]) for t in x["say"].split()]
+        sounds = sorted({SOUNDS[w] for w in words + [a + " " + b for a, b in zip(words, words[1:])] if w in SOUNDS})
         what = [make_voice.MODEL_VERSION, x["say"], sounds, cfg["voice"], cfg["speed"], cfg["takes"].get(x["key"], 1), x["after"], 1]
         x["file"] = TAKES / (hashlib.sha256(json.dumps(what, ensure_ascii=False).encode()).hexdigest()[:16] + ".mp3")
     part, parts = map(int, args.part.split("/"))

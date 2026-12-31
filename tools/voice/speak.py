@@ -22,8 +22,16 @@ def corrected(phonemize):
         heb, ipa = text.split(), phonemize(text, **kw).split()
         if len(heb) != len(ipa):
             raise ValueError(f"cannot line up {text!r} with {ipa}")
+        bare = [nfd(MARKS.match(w)[2].replace('׳', "'")) for w in heb]
+        for i in range(len(heb) - 1):  # two-word entries, e.g. a number read as two words
+            pair = bare[i] and bare[i + 1] and SOUNDS.get(bare[i] + " " + bare[i + 1])
+            if pair:
+                for j, part in enumerate(pair.split()):
+                    a, _, b = re.match(r"^([\"(]*)(.*?)([.,:;!?)\"]*)$", ipa[i + j]).groups()
+                    ipa[i + j] = a + part + b
+                bare[i] = bare[i + 1] = None
         for i, w in enumerate(heb):
-            fix = SOUNDS.get(nfd(MARKS.match(w)[2].replace('׳', "'")))
+            fix = SOUNDS.get(bare[i]) if bare[i] else None
             if fix:
                 a, _, b = re.match(r"^([\"(]*)(.*?)([.,:;!?)\"]*)$", ipa[i]).groups()
                 ipa[i] = a + fix + b

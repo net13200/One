@@ -55,7 +55,7 @@
     { id: "cat", emoji: "🐱", g: "m", sg: "חָתוּל", pl: "חֲתוּלִים", def: "הַחֲתוּלִים", en: ["cat", "cats"] },
     { id: "frog", emoji: "🐸", g: "f", sg: "צְפַרְדֵּעַ", pl: "צְפַרְדְּעִים", def: "הַצְּפַרְדְּעִים", en: ["frog", "frogs"] },
     { id: "bee", emoji: "🐝", g: "f", sg: "דְּבוֹרָה", pl: "דְּבוֹרִים", def: "הַדְּבוֹרִים", en: ["bee", "bees"] },
-    { id: "sheep", emoji: "🐑", g: "f", sg: "כִּבְשָׂה", pl: "כְּבָשׂוֹת", def: "הַכְּבָשׂוֹת", en: ["sheep", "sheep"] },
+    { id: "sheep", emoji: "🐑", g: "f", sg: "כִּבְשָׂה", pl: "כְּבָשִׂים", def: "הַכְּבָשִׂים", en: ["sheep", "sheep"] },
     { id: "butterfly", emoji: "🦋", g: "m", sg: "פַּרְפַּר", pl: "פַּרְפָּרִים", def: "הַפַּרְפָּרִים", en: ["butterfly", "butterflies"] },
     { id: "star", emoji: "⭐", g: "m", sg: "כּוֹכָב", pl: "כּוֹכָבִים", def: "הַכּוֹכָבִים", en: ["star", "stars"] },
     { id: "balloon", emoji: "🎈", g: "m", sg: "בָּלוֹן", pl: "בָּלוֹנִים", def: "הַבָּלוֹנִים", en: ["balloon", "balloons"] },
